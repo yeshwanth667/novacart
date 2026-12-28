@@ -57,12 +57,13 @@ function loadGoogleMaps() {
   return mapsLoaderPromise;
 }
 
-function componentName(components, type) {
-  return components.find((component) => component.types.includes(type))?.long_name || '';
+function componentName(components = [], type) {
+  const component = components.find((item) => item.types?.includes(type));
+  return component?.longText || component?.long_name || '';
 }
 
-function getAddressParts(result) {
-  const components = result.address_components || [];
+function getAddressParts(place) {
+  const components = place.addressComponents || [];
   const streetParts = [
     componentName(components, 'premise'),
     componentName(components, 'subpremise'),
@@ -73,13 +74,13 @@ function getAddressParts(result) {
   ].filter(Boolean);
 
   return {
-    address: [...new Set(streetParts)].join(', ') || result.formatted_address || '',
+    address: [...new Set(streetParts)].join(', ') || place.formattedAddress || '',
     city: componentName(components, 'locality')
       || componentName(components, 'postal_town')
       || componentName(components, 'administrative_area_level_3')
       || componentName(components, 'administrative_area_level_2'),
     pincode: componentName(components, 'postal_code'),
-    formattedAddress: result.formatted_address || '',
+    formattedAddress: place.formattedAddress || '',
   };
 }
 
@@ -103,7 +104,6 @@ export default function DeliveryLocationPicker({ onLocationSelect }) {
     let markerDragListener;
     let marker;
     let map;
-    let geocoder;
 
     async function initializeMap() {
       const googleMaps = await loadGoogleMaps();
@@ -125,61 +125,65 @@ export default function DeliveryLocationPicker({ onLocationSelect }) {
         gestureHandling: 'greedy',
       });
 
-      geocoder = new googleMaps.Geocoder();
       marker = new googleMaps.Marker({ map, draggable: true });
       autocompleteElement = new PlaceAutocompleteElement();
       autocompleteElement.placeholder = 'Search your delivery address';
       autocompleteElement.includedRegionCodes = ['in'];
       autocompleteHostRef.current.replaceChildren(autocompleteElement);
 
-      async function publishLocation(location) {
+      function selectMapPin(location) {
         const latitude = typeof location.lat === 'function' ? location.lat() : location.lat;
         const longitude = typeof location.lng === 'function' ? location.lng() : location.lng;
+
         marker.setPosition({ lat: latitude, lng: longitude });
         map.panTo({ lat: latitude, lng: longitude });
         map.setZoom(16);
 
-        try {
-          const response = await geocoder.geocode({ location: { lat: latitude, lng: longitude } });
-          const result = response.results?.[0];
-          if (!result) throw new Error('No address found at this map location.');
-
-          onLocationSelectRef.current?.({
-            ...getAddressParts(result),
-            latitude,
-            longitude,
-          });
-          setStatus('Delivery location selected. You can edit the address fields below.');
-        } catch (error) {
-          setStatus(error.message || 'Could not identify this location. Try another point on the map.');
-        }
+        // A map click gives coordinates only. Address text is populated from Places
+        // autocomplete, avoiding a separate Geocoding API request and its key restrictions.
+        onLocationSelectRef.current?.({ latitude, longitude });
+        setStatus('Map pin selected. Enter or confirm the street address, city and PIN code below.');
       }
 
       autocompleteElement.addEventListener('gmp-select', async (event) => {
         try {
           const place = event.placePrediction.toPlace();
-          await place.fetchFields({ fields: ['formattedAddress', 'location', 'viewport'] });
+          await place.fetchFields({
+            fields: ['formattedAddress', 'addressComponents', 'location', 'viewport'],
+          });
+
           if (!place.location) {
             setStatus('This result does not have a map location. Please choose another address.');
             return;
           }
+
           if (place.viewport) map.fitBounds(place.viewport);
           else {
             map.setCenter(place.location);
             map.setZoom(16);
           }
-          await publishLocation(place.location);
+
+          const latitude = typeof place.location.lat === 'function' ? place.location.lat() : place.location.lat;
+          const longitude = typeof place.location.lng === 'function' ? place.location.lng() : place.location.lng;
+
+          marker.setPosition({ lat: latitude, lng: longitude });
+          onLocationSelectRef.current?.({
+            ...getAddressParts(place),
+            latitude,
+            longitude,
+          });
+          setStatus('Address selected. Review the delivery details below.');
         } catch {
           setStatus('Could not select that address. Please try again.');
         }
       });
 
       mapClickListener = map.addListener('click', (event) => {
-        if (event.latLng) publishLocation(event.latLng);
+        if (event.latLng) selectMapPin(event.latLng);
       });
 
       markerDragListener = marker.addListener('dragend', (event) => {
-        if (event.latLng) publishLocation(event.latLng);
+        if (event.latLng) selectMapPin(event.latLng);
       });
     }
 
