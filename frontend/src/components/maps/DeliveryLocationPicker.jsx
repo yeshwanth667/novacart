@@ -2,19 +2,51 @@ import { useEffect, useRef, useState } from 'react';
 
 const GOOGLE_MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
 const DEFAULT_CENTER = { lat: 20.5937, lng: 78.9629 };
+const MAPS_CALLBACK = '__novaCartGoogleMapsReady';
 let mapsLoaderPromise;
 
 function loadGoogleMaps() {
-  if (window.google?.maps?.importLibrary) return Promise.resolve(window.google.maps);
+  const existingMaps = window.google?.maps;
+  if (existingMaps?.importLibrary) return Promise.resolve(existingMaps);
 
   if (!mapsLoaderPromise) {
     mapsLoaderPromise = new Promise((resolve, reject) => {
       const script = document.createElement('script');
-      script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(GOOGLE_MAPS_API_KEY)}&v=weekly&loading=async`;
+      const params = new URLSearchParams({
+        key: GOOGLE_MAPS_API_KEY,
+        v: 'weekly',
+        loading: 'async',
+        callback: MAPS_CALLBACK,
+      });
+      let timeoutId;
+
+      const cleanup = () => {
+        window.clearTimeout(timeoutId);
+        delete window[MAPS_CALLBACK];
+      };
+
+      window[MAPS_CALLBACK] = () => {
+        cleanup();
+        const maps = window.google?.maps;
+        if (typeof maps?.importLibrary !== 'function') {
+          reject(new Error('Google Maps loaded without its library loader. Please refresh and try again.'));
+          return;
+        }
+        resolve(maps);
+      };
+
       script.async = true;
-      script.defer = true;
-      script.onload = () => resolve(window.google.maps);
-      script.onerror = () => reject(new Error('Google Maps could not be loaded. Check the Maps API key and enabled APIs.'));
+      script.src = `https://maps.googleapis.com/maps/api/js?${params.toString()}`;
+      script.onerror = () => {
+        cleanup();
+        reject(new Error('Google Maps could not be loaded. Check the API key, website restrictions and enabled APIs.'));
+      };
+
+      timeoutId = window.setTimeout(() => {
+        cleanup();
+        reject(new Error('Google Maps took too long to load. Please refresh and try again.'));
+      }, 20000);
+
       document.head.appendChild(script);
     }).catch((error) => {
       mapsLoaderPromise = null;
@@ -112,9 +144,8 @@ export default function DeliveryLocationPicker({ onLocationSelect }) {
           const result = response.results?.[0];
           if (!result) throw new Error('No address found at this map location.');
 
-          const addressParts = getAddressParts(result);
           onLocationSelectRef.current?.({
-            ...addressParts,
+            ...getAddressParts(result),
             latitude,
             longitude,
           });
