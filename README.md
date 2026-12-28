@@ -12,7 +12,7 @@ novacart/
 │   ├── components/          # Shared layout and product components
 │   │   ├── context/             # Authentication and cart state
 │   │   ├── hooks/               # Reusable data hooks
-│   │   ├── pages/               # One file per route/page
+│   │   ├── pages/               # One file per route/page, including admin orders
 │   │   ├── services/            # API client and endpoint modules
 │   │   ├── styles/              # Small brand-specific CSS only
 │   │   └── utils/               # Formatting and browser storage helpers
@@ -80,6 +80,6 @@ The included `frontend/vercel.json` handles client-side route refreshes.
 
 ## Security and scope notes
 
-Passwords are stored as salted scrypt hashes. API sessions use signed, expiring bearer tokens. Order endpoints use the signed-in user's identity, and the backend calculates order totals from trusted product data rather than accepting a client total. Admin status changes require an administrator token.
+Passwords are stored as salted scrypt hashes. API sessions use signed, expiring bearer tokens. Order endpoints use the signed-in user's identity, and the backend calculates order totals from trusted product data rather than accepting a client total. Admin order listing and status changes require an administrator token. Admin credentials are created from the `ADMIN_EMAIL` and `ADMIN_PASSWORD` environment variables on backend startup.
 
 This is still a demo, not a payment-enabled production store. Add rate limiting, stronger input validation, operational monitoring, backups and a real database before handling real customer data. The JSON-file store is suitable only for low-volume demos and requires durable storage in a hosted environment. No payment gateway is integrated.

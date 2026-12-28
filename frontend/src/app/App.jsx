@@ -3,6 +3,7 @@ import SiteFooter from '../components/layout/SiteFooter';
 import SiteHeader from '../components/layout/SiteHeader';
 import { useProducts } from '../hooks/useProducts';
 import AccountPage from '../pages/AccountPage';
+import AdminPage from '../pages/AdminPage';
 import CartPage from '../pages/CartPage';
 import CheckoutPage from '../pages/CheckoutPage';
 import HomePage from '../pages/HomePage';
@@ -26,6 +27,7 @@ function AppContent() {
           <Route path="/account" element={<AccountPage />} />
           <Route path="/checkout" element={<CheckoutPage />} />
           <Route path="/orders" element={<OrdersPage />} />
+          <Route path="/admin" element={<AdminPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       )}

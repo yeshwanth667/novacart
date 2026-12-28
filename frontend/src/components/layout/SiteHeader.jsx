@@ -22,6 +22,7 @@ export default function SiteHeader() {
           <NavLink to="/shop" className={navClass} onClick={closeMenu}>Shop</NavLink>
           <a href="/#story" className="nav-link" onClick={closeMenu}>Our story</a>
           <NavLink to="/orders" className={navClass} onClick={closeMenu}>Orders</NavLink>
+          {user?.role === 'admin' && <NavLink to="/admin" className={navClass} onClick={closeMenu}>Admin</NavLink>}
         </nav>
         <div className="d-flex align-items-center gap-3">
           <Link to="/account" className="text-decoration-none text-dark small d-flex align-items-center gap-1"><UserRound size={18} /><span className="d-none d-sm-inline">{user ? user.name.split(' ')[0] : 'Account'}</span></Link>
