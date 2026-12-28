@@ -1,7 +1,20 @@
+# Dependencies
 node_modules/
-dist/
+**/node_modules/
+
+# Local environment and secrets
 .env
 .env.*
 !.env.example
-.DS_Store
+
+# Build output
+frontend/dist/
+frontend/.vite/
+
+# Logs and OS files
 *.log
+.DS_Store
+Thumbs.db
+
+# Local runtime files
+*.tmp

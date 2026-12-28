@@ -1,9 +1,1 @@
-[
-  {
-    "id": "u-admin",
-    "name": "NovaCart Admin",
-    "email": "admin@novacart.demo",
-    "password": "Admin123!",
-    "role": "admin"
-  }
-]
+[]
