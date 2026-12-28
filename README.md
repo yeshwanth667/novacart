@@ -82,7 +82,7 @@ NovaCart checkout includes Google Places address autocomplete and an interactive
 3. Restrict the key to **Websites (HTTP referrers)** and add:
    - `https://novacart-mu-navy.vercel.app/*`
    - `http://localhost:5173/*`
-4. Under API restrictions, allow only **Maps JavaScript API** and **Places API (New)**.
+4. Under API restrictions, allow **Maps JavaScript API**, **Places API (New)** and **Geocoding API** (the map pin uses reverse geocoding).
 5. Set `VITE_GOOGLE_MAPS_API_KEY` in Vercel for Production, Preview and Development, then redeploy the frontend.
 
 Google Maps Platform requires a valid API key and an enabled billing account for usage. The browser key is visible to browsers by design, so restrict it by HTTP referrer and API. NovaCart does not use the Gmail API for maps, and the Google sign-in client ID is not a Maps API key.
