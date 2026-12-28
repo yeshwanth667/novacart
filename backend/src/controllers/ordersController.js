@@ -10,6 +10,18 @@ export async function createOrder(request, response) {
   const address = Object.fromEntries(['name', 'phone', 'address', 'city', 'pincode'].map((key) => [key, String(shippingAddress[key] || '').trim()]));
   if (Object.values(address).some((value) => !value)) throw new HttpError(400, 'Complete all shipping address fields.');
 
+  const latitude = Number(shippingAddress.latitude);
+  const longitude = Number(shippingAddress.longitude);
+  if (
+    shippingAddress.latitude !== '' && shippingAddress.longitude !== ''
+    && Number.isFinite(latitude) && Number.isFinite(longitude)
+    && latitude >= -90 && latitude <= 90
+    && longitude >= -180 && longitude <= 180
+  ) {
+    address.latitude = latitude;
+    address.longitude = longitude;
+  }
+
   const products = await readCollection('products.json');
   const normalizedItems = items.map((item) => {
     const product = products.find((candidate) => candidate.id === item.productId);

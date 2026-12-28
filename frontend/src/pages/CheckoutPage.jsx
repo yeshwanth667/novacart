@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import DeliveryLocationPicker from '../components/maps/DeliveryLocationPicker';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { placeOrder } from '../services/ordersApi';
 import { formatCurrency } from '../utils/currency';
 
-const initialForm = { name: '', phone: '', address: '', city: '', pincode: '' };
+const initialForm = { name: '', phone: '', address: '', city: '', pincode: '', latitude: '', longitude: '' };
 const fieldLabels = {
   name: 'Full name',
   phone: 'Phone',
@@ -21,6 +22,27 @@ export default function CheckoutPage() {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const navigate = useNavigate();
+
+  function handleLocationSelect(location) {
+    setForm((current) => ({
+      ...current,
+      address: location.address || location.formattedAddress || current.address,
+      city: location.city || current.city,
+      pincode: location.pincode || current.pincode,
+      latitude: location.latitude,
+      longitude: location.longitude,
+    }));
+  }
+
+  function handleFieldChange(key, value) {
+    setForm((current) => ({
+      ...current,
+      [key]: value,
+      ...(key === 'address' || key === 'city' || key === 'pincode'
+        ? { latitude: '', longitude: '' }
+        : {}),
+    }));
+  }
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -78,6 +100,9 @@ export default function CheckoutPage() {
       </div>
 
       <form className="card card-body shadow-sm gap-3" onSubmit={handleSubmit}>
+        <DeliveryLocationPicker onLocationSelect={handleLocationSelect} />
+        <hr className="my-1" />
+        <h2 className="h6 mb-0">Delivery details</h2>
         {Object.entries(fieldLabels).map(([key, label]) => (
           <div key={key}>
             <label className="form-label" htmlFor={key}>{label}</label>
@@ -86,10 +111,7 @@ export default function CheckoutPage() {
               className="form-control"
               required
               value={form[key]}
-              onChange={(event) => setForm((current) => ({
-                ...current,
-                [key]: event.target.value,
-              }))}
+              onChange={(event) => handleFieldChange(key, event.target.value)}
             />
           </div>
         ))}
