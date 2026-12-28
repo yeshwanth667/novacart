@@ -9,6 +9,7 @@ export const config = {
   port: Number(process.env.PORT) || 5000,
   clientOrigins: (process.env.CLIENT_ORIGIN || 'http://localhost:5173').split(',').map((origin) => origin.trim()),
   jwtSecret: process.env.JWT_SECRET || '',
+  googleClientId: process.env.GOOGLE_CLIENT_ID || '',
   dataDirectory: process.env.DATA_DIR
     ? path.resolve(process.env.DATA_DIR)
     : path.join(projectRoot, 'data'),

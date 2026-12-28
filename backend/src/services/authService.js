@@ -3,9 +3,10 @@ import { HttpError } from '../utils/httpError.js';
 import { readCollection, writeCollection } from './jsonStore.js';
 import { hashPassword, verifyPassword } from './passwordService.js';
 import { createToken } from './tokenService.js';
+import { verifyGoogleCredential } from './googleAuthService.js';
 
 const USERS_FILE = 'users.json';
-const publicUser = ({ passwordHash, ...user }) => user;
+const publicUser = ({ passwordHash, googleSub, ...user }) => user;
 
 export async function registerUser({ name, email, password }) {
   const cleanName = String(name || '').trim();
@@ -31,6 +32,44 @@ export async function loginUser({ email, password }) {
   return createSession(user);
 }
 
+export async function loginWithGoogle({ credential }) {
+  const identity = await verifyGoogleCredential(credential);
+  const users = await readCollection(USERS_FILE);
+
+  let user = users.find((candidate) => candidate.googleSub === identity.googleSub);
+
+  if (!user) {
+    user = users.find((candidate) => candidate.email === identity.email);
+
+    if (user) {
+      if (user.googleSub && user.googleSub !== identity.googleSub) {
+        throw new HttpError(409, 'This email is already linked to another Google account.');
+      }
+
+      // Google has verified ownership of this email, so link it to the existing account.
+      user.googleSub = identity.googleSub;
+      if (!user.name && identity.name) user.name = identity.name;
+      if (!user.picture && identity.picture) user.picture = identity.picture;
+    } else {
+      user = {
+        id: randomUUID(),
+        name: identity.name || identity.email.split('@')[0],
+        email: identity.email,
+        picture: identity.picture,
+        googleSub: identity.googleSub,
+        passwordHash: null,
+        role: 'customer',
+        createdAt: new Date().toISOString(),
+      };
+      users.push(user);
+    }
+
+    await writeCollection(USERS_FILE, users);
+  }
+
+  return createSession(user);
+}
+
 function createSession(user) {
   return { user: publicUser(user), token: createToken(user) };
 }
@@ -44,5 +83,4 @@ export async function ensureAdminAccount(email, password) {
   if (existing) return;
   users.push({ id: randomUUID(), name: 'NovaCart Admin', email: normalizedEmail, passwordHash: await hashPassword(password), role: 'admin', createdAt: new Date().toISOString() });
   await writeCollection(USERS_FILE, users);
-  console.log(`Bootstrapped admin account for ${normalizedEmail}`);
 }
